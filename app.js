@@ -72,7 +72,7 @@
 
   // Draws a graph. Returns the picture and one group <g> for each edge.
   function drawGraph(view) {
-    const svg = makeSvg("svg", { viewBox: "0 0 540 300", class: view.map ? "graph map" : "graph" });
+    const svg = makeSvg("svg", { viewBox: view.map ? "0 0 580 300" : "0 0 540 300", class: view.map ? "graph map" : "graph" });
     const edgeGroups = edgesOf(view.graph).map((edge) => {
       const [x1, y1] = view.places[edge.from];
       const [x2, y2] = view.places[edge.to];
@@ -98,10 +98,11 @@
     view.places.forEach(([x, y], i) => {
       const group = makeSvg("g", { class: "vertex" });
       if (view.map) {
+        const [right, down] = view.nameOffsets[i];
         group.append(
           makeSvg("path", { d: `M${x - 20} ${y - 4} L${x} ${y - 24} L${x + 20} ${y - 4} Z`, class: "roof" }),
           makeSvg("rect", { x: x - 15, y: y - 4, width: 30, height: 20, class: "house" }),
-          makeSvg("text", { x, y: y + 32 }, view.names[i])
+          makeSvg("text", { x: x + right, y: y + down }, view.names[i])
         );
       } else {
         group.append(makeSvg("circle", { cx: x, cy: y, r: 21 }), makeSvg("text", { x, y }, view.names[i]));
@@ -255,7 +256,7 @@
         pair.className = outdated ? "pair outdated" : "pair";
         queue.append(pair, " ");
       });
-      result.replaceChildren(makeElement("p", note), queue, makeElement("p", `Total cost of the tree: ${step.total}. Lines that ran: ${step.lines.join(", ")}.`));
+      result.replaceChildren(makeElement("p", note), queue, makeElement("p", `Total weight of the tree: ${step.total}. Lines that ran: ${step.lines.join(", ")}.`));
     }
 
     const buttons = moments.map((moment, i) => {
