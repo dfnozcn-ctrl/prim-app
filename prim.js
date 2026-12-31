@@ -213,9 +213,12 @@ class StepRecorder {
     }
 
     // The queue in the order in which its entries will come out.
+    // "outdated": the entry is still waiting, but it is no longer useful, because
+    // its vertex is in the tree or has a smaller key now. We say "stale" only
+    // when such an entry is popped and skipped (the step type "stale").
     const queue = [...pq.heap]
       .sort((a, b) => (pq.comesBefore(a, b) ? -1 : 1))
-      .map(([k, v]) => ({ key: k, vertex: v, stale: inTree[v] || k > key[v] }));
+      .map(([k, v]) => ({ key: k, vertex: v, outdated: inTree[v] || k > key[v] }));
 
     // Numbers of the lines that ran. Line 1 is the first line of the code.
     const lines = [];
