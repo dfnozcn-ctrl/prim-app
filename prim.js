@@ -91,7 +91,9 @@ function parseGraph(text) {
 }
 
 // ---------- 3. Prim's algorithm ----------
-function prim(graph) {
+// recorder is optional. The tests do not use it; the app does (section 4).
+// The @names at the ends of lines let the recorder say which lines ran.
+function prim(graph, recorder) {
   const { n, adj } = graph;
   const key = new Array(n).fill(Infinity); // cheapest known edge from the tree to v
   const parent = new Array(n).fill(-1);    // the tree vertex at the other end of that edge
@@ -101,41 +103,153 @@ function prim(graph) {
   const edges = [];
   let total = 0;
   let components = 0;
+  if (recorder) recorder.watch({ adj, key, parent, inTree, pq, edges });
 
   // The first start is vertex 0. Later starts are used only when
   // the graph is not connected and some vertices were not reached.
   for (let start = 0; start < n; start++) {
-    if (inTree[start]) continue;
+    if (inTree[start]) continue; // @start
 
-    components++;
-    key[start] = 0;
-    pq.push(0, start);
+    components++;                // @start
+    key[start] = 0;              // @start
+    pq.push(0, start);           // @start
+    if (recorder) recorder.saveStart(start);
 
-    while (!pq.isEmpty()) {
-      const u = pq.pop()[1];
-      if (inTree[u]) continue; // stale entry: u was already added
+    while (!pq.isEmpty()) {              // @pop
+      const [poppedKey, u] = pq.pop();   // @pop
+      if (inTree[u]) { // stale entry: u was already added @pop
+        if (recorder) recorder.saveStale(poppedKey, u);
+        continue; // @stale
+      }
 
-      inTree[u] = true;
-      if (parent[u] !== -1) { // a start vertex has no parent, so no edge
-        edges.push({ from: parent[u], to: u, weight: key[u] });
-        total += key[u];
+      inTree[u] = true; // @add
+      if (parent[u] !== -1) { // a start vertex has no parent, so no edge @add
+        edges.push({ from: parent[u], to: u, weight: key[u] }); // @edge
+        total += key[u]; // @edge
       }
 
       // u is new in the tree: did it give its neighbours a cheaper edge?
-      for (const { to: v, weight } of adj[u]) {
-        if (!inTree[v] && weight < key[v]) {
-          key[v] = weight;
-          parent[v] = u;
-          pq.push(weight, v);
+      for (const { to: v, weight } of adj[u]) { // @add
+        if (!inTree[v] && weight < key[v]) { // @check
+          if (recorder) recorder.noteUpdate(v, key[v], weight);
+          key[v] = weight; // @update
+          parent[v] = u; // @update
+          pq.push(weight, v); // @update
         }
       }
+      if (recorder) recorder.saveAdd(poppedKey, u);
     }
   }
 
-  return { total, edges, connected: components === 1 };
+  if (recorder) recorder.saveDone();
+  return { total, edges, connected: components === 1 }; // @done
 }
 
-// ---------- 4. Print the result ----------
+// ---------- 4. Step recorder (for the app) ----------
+// The code of prim() as the learner should see it: a list of text lines.
+// We read it from the real function, so it can never differ from the code
+// that runs. The recorder lines and the @names are removed.
+function readPrimCode() {
+  const code = [];
+  const names = []; // names[i] is the @name of code[i], or null
+  for (const line of prim.toString().split(/\r?\n/)) {
+    if (line.trim().startsWith("if (recorder)")) continue;
+    const found = line.match(/@(\w+)$/);
+    names.push(found ? found[1] : null);
+    code.push(line.replace(/\s*(\/\/)?\s*@\w+$/, "").replace("(graph, recorder)", "(graph)"));
+  }
+  return { code, names };
+}
+
+// Takes a "photo" (a copy) of Prim's data after every step.
+class StepRecorder {
+  constructor() {
+    this.steps = [];
+    this.updates = []; // key changes made in the current step
+    this.names = readPrimCode().names;
+  }
+
+  // Remember where prim() keeps its data, so we can look at it later.
+  watch(data) {
+    this.data = data;
+  }
+
+  noteUpdate(vertex, oldKey, newKey) {
+    this.updates.push({ vertex, oldKey, newKey });
+  }
+
+  saveStart(vertex) {
+    this.save("start", vertex, null, ["start"]);
+  }
+
+  saveStale(poppedKey, vertex) {
+    this.save("stale", vertex, poppedKey, ["pop", "stale"]);
+  }
+
+  saveAdd(poppedKey, vertex) {
+    const ran = ["pop", "add"];
+    if (this.data.parent[vertex] !== -1) ran.push("edge");
+    if (this.data.adj[vertex].length > 0) ran.push("check");
+    if (this.updates.length > 0) ran.push("update");
+    this.save("add", vertex, poppedKey, ran);
+  }
+
+  saveDone() {
+    this.save("done", null, null, ["done"]);
+  }
+
+  save(type, vertex, poppedKey, ran) {
+    const { adj, key, parent, inTree, pq, edges } = this.data;
+
+    // Candidate edges: from a tree vertex to a vertex outside the tree.
+    const candidates = [];
+    for (let u = 0; u < adj.length; u++) {
+      if (!inTree[u]) continue;
+      for (const { to, weight } of adj[u]) {
+        if (inTree[to]) continue;
+        const best = parent[to] === u && key[to] === weight;
+        candidates.push({ from: u, to, weight, best });
+      }
+    }
+
+    // The queue in the order in which its entries will come out.
+    const queue = [...pq.heap]
+      .sort((a, b) => (pq.comesBefore(a, b) ? -1 : 1))
+      .map(([k, v]) => ({ key: k, vertex: v, stale: inTree[v] || k > key[v] }));
+
+    // Numbers of the lines that ran. Line 1 is the first line of the code.
+    const lines = [];
+    this.names.forEach((name, i) => {
+      if (ran.includes(name)) lines.push(i + 1);
+    });
+
+    this.steps.push({
+      type,                       // "start", "add", "stale" or "done"
+      vertex,                     // the vertex this step is about
+      poppedKey,                  // the key that came out of the queue
+      updates: this.updates,      // keys that became smaller in this step
+      inTree: [...inTree],
+      treeEdges: [...edges],
+      total: edges.reduce((sum, edge) => sum + edge.weight, 0),
+      candidates,
+      keys: [...key],
+      parents: [...parent],
+      queue,
+      lines,
+    });
+    this.updates = [];
+  }
+}
+
+// Runs Prim and also returns every step. Use it only for small graphs:
+// it copies all the data at each step, which is slow for a graph like T10.
+function primWithSteps(graph) {
+  const recorder = new StepRecorder();
+  const result = prim(graph, recorder);
+  return { ...result, steps: recorder.steps, code: readPrimCode().code };
+}
+
+// ---------- 5. Print the result ----------
 function formatResult(result) {
   const connected = result.connected ? "yes" : "no";
   return `weight ${result.total} edges ${result.edges.length} connected ${connected}`;
@@ -156,7 +270,12 @@ function main() {
   }
 }
 
-// Run main() only for "node prim.js ...", not when another file loads this one.
-if (typeof require !== "undefined" && require.main === module) {
-  main();
+// Node.js only: a browser has no "module", so it skips this part.
+// In the browser, <script src="prim.js"></script> is enough to use
+// parseGraph and primWithSteps.
+if (typeof module !== "undefined") {
+  module.exports = { PriorityQueue, parseGraph, prim, primWithSteps, formatResult };
+
+  // Run main() only for "node prim.js ...", not when another file loads this one.
+  if (require.main === module) main();
 }
