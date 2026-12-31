@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn Prim's Algorithm</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <p class="app-name">Learn Prim's Algorithm</p>
+    <nav aria-label="Stages">
+      <ol id="stage-list"></ol>
+    </nav>
+  </header>
+
+  <main>
+    <h1 id="stage-title" tabindex="-1"></h1>
+    <div id="stage-text"></div>
+
+    <!-- The step by step screen goes here (stage5.js). app.js only shows or
+         hides this div. It never changes what is inside. -->
+    <div id="stage5" hidden></div>
+
+    <form id="check">
+      <fieldset>
+        <legend id="question"></legend>
+        <div id="options"></div>
+      </fieldset>
+      <button type="submit">Check answer</button>
+      <div id="feedback" role="status"></div>
+    </form>
+
+    <div class="stage-buttons">
+      <button type="button" id="back">Back</button>
+      <button type="button" id="continue">Continue</button>
+      <p id="continue-hint">Answer the question correctly to continue.</p>
+    </div>
+    <p id="finished" role="status"></p>
+  </main>
+
+  <!-- The order is important: app.js uses the files above it. -->
+  <script src="prim.js"></script>
+  <script src="lessons.js"></script>
+  <script src="stage5.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

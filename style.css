@@ -1,0 +1,165 @@
+/* Colours are blue and orange, which stay different for colour-blind people. */
+:root {
+  --ink: #14213d;
+  --muted: #56617a;
+  --paper: #ffffff;
+  --road: #b4bdcd;
+  --blue: #0b5cad;
+  --blue-light: #e6f0fa;
+  --orange: #a84300;
+  --orange-light: #fdeee2;
+  /* Bahnschrift comes with Windows and looks like road signs. */
+  --sign: Bahnschrift, "DIN Alternate", "Trebuchet MS", sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.6 "Segoe UI", system-ui, sans-serif;
+}
+
+header, main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+}
+
+.app-name {
+  margin: 0 0 1.5rem;
+  font: 600 1.125rem var(--sign);
+}
+
+/* ---------- The stage list: a small graph that grows ---------- */
+#stage-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#stage-list li {
+  position: relative;
+  flex: 1;
+}
+
+/* The edge from the stage before to this one */
+#stage-list li + li::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  left: calc(-50% + 1.375rem); /* from the border of one circle... */
+  width: calc(100% - 2.75rem);  /* ...to the border of the next */
+  border-top: 2px dashed var(--road);
+}
+
+#stage-list li.open + li.open::before {
+  top: calc(1.25rem - 2px);
+  border-top: 6px solid var(--blue);
+}
+
+#stage-list button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 0.9375rem/1.25 var(--sign);
+}
+
+#stage-list button:disabled { color: var(--muted); }
+
+#stage-list button span:first-child {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 3px solid var(--blue);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 1.125rem;
+}
+
+#stage-list button:disabled span:first-child { border: 2px solid var(--road); }
+
+#stage-list [aria-current] { font-weight: 700; }
+#stage-list [aria-current] span:first-child {
+  background: var(--blue);
+  color: var(--paper);
+}
+
+/* ---------- The lesson ---------- */
+h1 {
+  margin: 0.5rem 0 1rem;
+  font: 700 clamp(2rem, 5vw, 2.75rem)/1.1 var(--sign);
+}
+h1:focus { outline: none; }
+
+#stage-text p { max-width: 62ch; margin: 0 0 1rem; }
+#stage5 { margin: 1.5rem 0; }
+
+/* ---------- The check ---------- */
+#check {
+  max-width: 44rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--ink);
+}
+
+fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 0.75rem; font-weight: 600; font-size: 1.25rem; line-height: 1.4; }
+
+#options label {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#options label:hover, #options label:has(:checked) { background: var(--blue-light); }
+#options input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--blue); transform: translateY(2px); }
+
+#feedback.right, #feedback.wrong { margin-top: 1rem; padding: 0.75rem 1rem; border-left: 6px solid; }
+#feedback.right { background: var(--blue-light); border-color: var(--blue); }
+#feedback.wrong { background: var(--orange-light); border-color: var(--orange); }
+#feedback p { margin: 0; }
+
+/* ---------- Buttons ---------- */
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+#check button, .stage-buttons button {
+  padding: 0.6rem 1.25rem;
+  border: 2px solid var(--blue);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--blue);
+  font: 600 1.0625rem var(--sign);
+}
+
+.stage-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 2rem; }
+.stage-buttons #continue { background: var(--blue); color: var(--paper); }
+.stage-buttons #continue:disabled { background: #e9ecf2; border-color: var(--road); color: var(--muted); }
+#continue-hint { margin: 0; color: var(--muted); font-size: 1rem; }
+#finished { font-weight: 600; }
+
+/* On a phone, show only the numbers. The title below gives the name. */
+@media (max-width: 640px) {
+  #stage-list button span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
