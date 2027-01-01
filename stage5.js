@@ -285,6 +285,7 @@
 
   // ---------- 9. Your turn mode ----------
   let turnStep;   // the number of the last step that was done in this mode
+  let turnLines;  // the code lines that ran for the last correct pick
   let wrongPicks;
   let message;    // the feedback text on the screen
   let messageKind; // "", "right" or "wrong": the colour of the feedback
@@ -292,6 +293,7 @@
   function resetTurn() {
     // The first "add" step puts the start vertex (vertex 0) in the tree.
     turnStep = steps.findIndex((step) => step.type === "add");
+    turnLines = steps[turnStep].lines;
     wrongPicks = 0;
     message = `Vertex ${steps[turnStep].vertex} is already in the tree. Which vertex joins next? ` +
       "Click it, or move to it with Tab and press Enter.";
@@ -328,12 +330,12 @@
   function showTurn() {
     const step = steps[turnStep];
     const finished = step.type === "done";
-    shown = step;
+    shown = { ...step, lines: turnLines }; // a copy of the step with these lines
     part("again").hidden = !finished;
     showMessage();
     drawGraph(step, !finished);
     showLists(step);
-    highlightCode(step, messageKind === "right"); // only after a correct pick
+    highlightCode(shown, messageKind === "right"); // only after a correct pick
   }
 
   function pick(v) {
@@ -351,6 +353,7 @@
     }
 
     turnStep = index;
+    turnLines = answer.lines;
     messageKind = "right";
     message = "Correct! " + explain(answer) + staleNote(stale);
 
@@ -358,6 +361,8 @@
     const after = lookAhead();
     if (steps[after.index].type === "done") {
       turnStep = after.index;
+      // Show the lines that added the last vertex, and the return line too.
+      turnLines = answer.lines.concat(steps[turnStep].lines);
       message += staleNote(after.stale) +
         ` The tree is complete. Total: ${steps[turnStep].total}. Wrong picks: ${wrongPicks}.`;
     }
