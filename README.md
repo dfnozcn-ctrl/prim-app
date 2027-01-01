@@ -86,6 +86,11 @@ The first line is `n m`: the number of vertices and the number of edges. Then th
 
 If the graph is not connected, the program prints `connected no` and the result for the minimum spanning forest.
 
+## Extra features
+
+- In stage 5, the learner can choose the start vertex and see that the MST stays the same.
+- The app works with the keyboard only (Tab, Enter and arrow keys). Edges differ in colour and line style.
+
 ## Files
 
 | File | What it does |
