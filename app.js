@@ -256,7 +256,7 @@
         pair.className = outdated ? "pair outdated" : "pair";
         queue.append(pair, " ");
       });
-      result.replaceChildren(makeElement("p", note), queue, makeElement("p", `Total weight of the tree: ${step.total}. Lines that ran: ${step.lines.join(", ")}.`));
+      result.replaceChildren(makeElement("p", note), queue, makeElement("p", `Total weight of the tree: ${step.total}. Line numbers of the prim() code below that ran in this step: ${step.lines.join(", ")}.`));
     }
 
     const buttons = moments.map((moment, i) => {
