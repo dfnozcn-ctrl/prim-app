@@ -32,16 +32,20 @@
   ];
 
   const graph = parseGraph(graphText);
-  const { steps, code } = primWithSteps(graph);
-  let current = 0; // Watch mode: the number of the step (0 is the first)
-  let shown = steps[0]; // the step that is on the screen now, in both modes
+  const { code } = primWithSteps(graph); // the code is the same for every start vertex
+  let steps;       // the recorded steps for the chosen start vertex
+  let current;     // Watch mode: the number of the step (0 is the first)
+  let shown;       // the step that is on the screen now, in both modes
 
   // ---------- 2. The fixed parts of the screen ----------
   const box = document.getElementById("stage5");
   box.innerHTML = `
-    <div class="s5-controls s5-modes" role="group" aria-label="Mode">
-      <button type="button" class="s5-watch-mode">Watch</button>
-      <button type="button" class="s5-turn-mode">Your turn</button>
+    <div class="s5-controls s5-modes">
+      <div class="s5-controls" role="group" aria-label="Mode">
+        <button type="button" class="s5-watch-mode">Watch</button>
+        <button type="button" class="s5-turn-mode">Your turn</button>
+      </div>
+      <label>Start vertex <select class="s5-start" autocomplete="off"></select></label>
     </div>
     <div class="s5-controls s5-watch-bar">
       <button type="button" class="s5-back">Back one step</button>
@@ -53,6 +57,7 @@
       <span class="s5-score"></span>
     </div>
     <p class="s5-sentence" aria-live="polite"></p>
+    <p class="s5-same" aria-live="polite"></p>
 
     <div class="s5-main">
       <div>
@@ -128,6 +133,42 @@
         : `, and vertices ${changed} get smaller keys`;
     }
     return text + ".";
+  }
+
+  // The text at the end: does the start vertex change the tree?
+  // It runs prim() from prim.js from every start vertex and compares the trees.
+  function compareStarts() {
+    const results = graph.adj.map((_, start) => prim(graph, start));
+
+    // Write a tree as one text, so that two trees are easy to compare. The
+    // order of the edges and their direction do not matter, so sort them away.
+    const trees = results.map((result) =>
+      result.edges
+        .map((e) => Math.min(e.from, e.to) + "–" + Math.max(e.from, e.to))
+        .sort()
+        .join(", ")
+    );
+    const sameTotal = results.every((result) => result.total === results[0].total);
+    const sameTree = trees.every((tree) => tree === trees[0]);
+
+    // A Set keeps each value only once, so equal weights would make it smaller.
+    const weights = graph.adj.flatMap((list, u) => list.filter((e) => u < e.to).map((e) => e.weight));
+    const allDifferent = new Set(weights).size === weights.length;
+
+    if (!sameTotal) return ""; // never happens in a connected graph
+    let text = `Try another start vertex: the total is still ${results[0].total}`;
+    if (sameTree) text += `, and the tree has the same ${results[0].edges.length} edges`;
+    text += ".";
+    if (sameTree && allDifferent) {
+      text += " Why? All weights in this graph are different, so there is only one MST." +
+        " Only the order in which the edges join can change.";
+    }
+    return text;
+  }
+  const sameText = compareStarts(); // it never changes, so find it only once
+
+  function showSameText(step) {
+    part("same").textContent = step.type === "done" ? sameText : "";
   }
 
   // ---------- 5. Draw the graph ----------
@@ -258,6 +299,7 @@
     part("count").textContent = `Step ${current + 1} of ${steps.length}`;
     part("sentence").textContent = explain(step);
     part("sentence").className = "s5-sentence";
+    showSameText(step);
     drawGraph(step, false);
     showLists(step);
     highlightCode(step, true);
@@ -291,7 +333,7 @@
   let messageKind; // "", "right" or "wrong": the colour of the feedback
 
   function resetTurn() {
-    // The first "add" step puts the start vertex (vertex 0) in the tree.
+    // The first "add" step puts the start vertex in the tree.
     turnStep = steps.findIndex((step) => step.type === "add");
     turnLines = steps[turnStep].lines;
     wrongPicks = 0;
@@ -333,6 +375,7 @@
     shown = { ...step, lines: turnLines }; // a copy of the step with these lines
     part("again").hidden = !finished;
     showMessage();
+    showSameText(step);
     drawGraph(step, !finished);
     showLists(step);
     highlightCode(shown, messageKind === "right"); // only after a correct pick
@@ -423,6 +466,23 @@
   part("watch-mode").addEventListener("click", () => setMode(false));
   part("turn-mode").addEventListener("click", () => setMode(true));
 
-  resetTurn();
+  // ---------- 11. The start vertex ----------
+  const menu = part("start");
+  menu.innerHTML = graph.adj.map((_, v) => `<option>${v}</option>`).join("");
+
+  // Record the steps again from the chosen vertex. Both modes begin again.
+  function restart() {
+    steps = primWithSteps(graph, Number(menu.value)).steps;
+    current = 0;
+    resetTurn();
+  }
+
+  menu.addEventListener("change", () => {
+    const isTurn = part("turn-mode").getAttribute("aria-pressed") === "true";
+    restart();
+    setMode(isTurn); // stay in the same mode
+  });
+
+  restart();
   setMode(false);
 })();

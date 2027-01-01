@@ -91,9 +91,10 @@ function parseGraph(text) {
 }
 
 // ---------- 3. Prim's algorithm ----------
+// firstStart is the vertex where the tree begins. It is optional: without it, 0.
 // recorder is optional. The tests do not use it; the app does (section 4).
 // The @names at the ends of lines let the recorder say which lines ran.
-function prim(graph, recorder) {
+function prim(graph, firstStart = 0, recorder) {
   const { n, adj } = graph;
   const key = new Array(n).fill(Infinity); // cheapest known edge from the tree to v
   const parent = new Array(n).fill(-1);    // the tree vertex at the other end of that edge
@@ -105,9 +106,10 @@ function prim(graph, recorder) {
   let components = 0;
   if (recorder) recorder.watch({ adj, key, parent, inTree, pq, edges });
 
-  // The first start is vertex 0. Later starts are used only when
+  // The first start is firstStart. Later starts are used only when
   // the graph is not connected and some vertices were not reached.
-  for (let start = 0; start < n; start++) {
+  for (let i = 0; i < n; i++) {
+    const start = (firstStart + i) % n; // after n - 1 comes 0 @start
     if (inTree[start]) continue; // @start
 
     components++;                // @start
@@ -156,7 +158,7 @@ function readPrimCode() {
     if (line.trim().startsWith("if (recorder)")) continue;
     const found = line.match(/@(\w+)$/);
     names.push(found ? found[1] : null);
-    code.push(line.replace(/\s*(\/\/)?\s*@\w+$/, "").replace("(graph, recorder)", "(graph)"));
+    code.push(line.replace(/\s*(\/\/)?\s*@\w+$/, "").replace(", recorder)", ")"));
   }
   return { code, names };
 }
@@ -246,9 +248,10 @@ class StepRecorder {
 
 // Runs Prim and also returns every step. Use it only for small graphs:
 // it copies all the data at each step, which is slow for a graph like T10.
-function primWithSteps(graph) {
+// firstStart is optional here too.
+function primWithSteps(graph, firstStart = 0) {
   const recorder = new StepRecorder();
-  const result = prim(graph, recorder);
+  const result = prim(graph, firstStart, recorder);
   return { ...result, steps: recorder.steps, code: readPrimCode().code };
 }
 
